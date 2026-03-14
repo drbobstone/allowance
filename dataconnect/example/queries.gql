@@ -1,0 +1,33 @@
+query ListAllAllowanceRecords @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  allowances {
+    id
+    amount
+    date
+    description
+  }
+}
+
+mutation CreateAllowanceRecord($amount: Float!, $date: Timestamp!, $description: String!) @auth(level: USER) {
+  allowance_insert(data: {
+    amount: $amount,
+    date: $date,
+    description: $description
+  })
+}
+
+mutation UpdateAllowanceRecord($id: UUID!, $amount: Float, $date: Timestamp, $description: String) @auth(level: USER) {
+  allowance_update(key: {id: $id}, data: {
+    amount: $amount,
+    date: $date,
+    description: $description
+  })
+}
+
+query GetAllowanceRecordById($id: UUID!) @auth(level: USER) {
+  allowance(key: {id: $id}) {
+    id
+    amount
+    date
+    description
+  }
+}

@@ -1,0 +1,82 @@
+mutation CreateSeedData @transaction @auth(level: USER, insecureReason: "This mutation is for seeding data and will only be accessible to authenticated users.") {
+  user_insertMany(data: [
+    {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      displayName: "Alice Smith",
+      email: "alice@example.com",
+      createdAt: "2023-01-01T12:00:00Z"
+    },
+    {
+      id: "550e8400-e29b-41d4-a716-446655440001",
+      displayName: "Bob Johnson",
+      email: "bob@example.com",
+      createdAt: "2023-01-05T10:30:00Z"
+    }
+  ])
+  habitCategory_insertMany(data: [
+    {
+      id: "6a8e57b0-c11c-4b5e-8e8e-1a1b2c3d4e5f",
+      userId: "550e8400-e29b-41d4-a716-446655440000",
+      name: "Health",
+      createdAt: "2023-01-02T09:00:00Z",
+      description: "Habits related to physical and mental well-being."
+    },
+    {
+      id: "7b9f68c1-d22d-5c6f-9f9f-2b2c3d4e5f6a",
+      userId: "550e8400-e29b-41d4-a716-446655440000",
+      name: "Learning",
+      createdAt: "2023-01-03T14:15:00Z",
+      description: "Habits to foster continuous learning and growth."
+    },
+    {
+      id: "8c0g79d2-e33e-6d7g-0g0g-3c3d4e5f6a7b",
+      userId: "550e8400-e29b-41d4-a716-446655440001",
+      name: "Productivity",
+      createdAt: "2023-01-06T11:45:00Z",
+      description: "Habits to enhance efficiency and task completion."
+    }
+  ])
+  habit_insertMany(data: [
+    {
+      id: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+      userId: "550e8400-e29b-41d4-a716-446655440000",
+      name: "Drink 8 glasses of water",
+      frequency: "Daily",
+      createdAt: "2023-01-02T10:00:00Z",
+      description: "Stay hydrated throughout the day."
+    },
+    {
+      id: "b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e",
+      userId: "550e8400-e29b-41d4-a716-446655440000",
+      name: "Read for 30 minutes",
+      frequency: "Daily",
+      createdAt: "2023-01-04T15:00:00Z",
+      description: "Expand knowledge and vocabulary."
+    },
+    {
+      id: "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f",
+      userId: "550e8400-e29b-41d4-a716-446655440001",
+      name: "Complete daily tasks",
+      frequency: "Daily",
+      createdAt: "2023-01-07T08:00:00Z",
+      description: "Finish all assigned tasks for the day."
+    }
+  ])
+  habitCategoryAssignment_insertMany(data: [
+    {
+      habitId: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+      habitCategoryId: "6a8e57b0-c11c-4b5e-8e8e-1a1b2c3d4e5f",
+      assignedAt: "2023-01-02T10:05:00Z"
+    },
+    {
+      habitId: "b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e",
+      habitCategoryId: "7b9f68c1-d22d-5c6f-9f9f-2b2c3d4e5f6a",
+      assignedAt: "2023-01-04T15:05:00Z"
+    },
+    {
+      habitId: "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f",
+      habitCategoryId: "8c0g79d2-e33e-6d7g-0g0g-3c3d4e5f6a7b",
+      assignedAt: "2023-01-07T08:05:00Z"
+    }
+  ])
+}
