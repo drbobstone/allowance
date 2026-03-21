@@ -21,6 +21,6 @@ import { getAuth } from 'firebase/auth';
 import { initializeFirestore } from 'firebase/firestore';
 
 const auth = getAuth(app);
-const db = initializeFirestore(app, {});
+const db = initializeFirestore(app, {}, 'allowancedb');
 
 export { app, auth, db };
