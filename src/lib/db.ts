@@ -35,6 +35,8 @@ export interface RecurringTransaction {
   description: string;
   dayOfWeek: number; // 0-6 for Sun-Sat
   createdBy?: string;
+  amountType?: 'fixed' | 'age-based';
+  birthDate?: string;
 }
 
 // ---------------------------
@@ -151,17 +153,18 @@ export const getRecurringTransactions = (callback: (transactions: RecurringTrans
   });
 };
 
-export const addRecurringTransaction = async (childId: string, amount: number, description: string, dayOfWeek: number, createdBy?: string) => {
+export const addRecurringTransaction = async (childId: string, amount: number, description: string, dayOfWeek: number, createdBy?: string, amountType: 'fixed' | 'age-based' = 'fixed', birthDate?: string) => {
   const recurringRef = collection(db, 'recurring_transactions');
   const data: any = {
     childId,
     amount,
     description,
-    dayOfWeek
+    dayOfWeek,
+    amountType
   };
-  if (createdBy) {
-    data.createdBy = createdBy;
-  }
+  if (birthDate) data.birthDate = birthDate;
+  if (createdBy) data.createdBy = createdBy;
+  
   await addDoc(recurringRef, data);
 };
 

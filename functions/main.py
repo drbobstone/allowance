@@ -1,13 +1,13 @@
-from firebase_functions import scheduler_fn
+from firebase_functions import scheduler_fn, logger
 from firebase_admin import initialize_app, firestore
 import datetime
 import pytz
 
 initialize_app()
 
-@scheduler_fn.on_schedule(schedule="every day 05:00", timezone="America/Denver")
+@scheduler_fn.on_schedule(schedule="0 5 * * *", timezone="America/Denver")
 def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
-    db = firestore.client()
+    db = firestore.client(database_id="allowancedb")
     
     # Get current day of week in MST
     mst_tz = pytz.timezone('America/Denver')
@@ -22,7 +22,7 @@ def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
     
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     
-    print(f"Running process_recurring_transactions for dayOfWeek: {js_weekday}")
+    logger.info(f"Running process_recurring_transactions for dayOfWeek: {js_weekday}")
     
     recurring_ref = db.collection("recurring_transactions")
     # Using 'dayOfWeek' as saved in Firestore
@@ -33,9 +33,36 @@ def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
         data = doc.to_dict()
         recurring_id = doc.id
         child_id = data.get("childId")
-        amount = data.get("amount", 0)
+        if not child_id:
+            logger.error(f"Skipping {recurring_id} because childId is missing")
+            continue
+            
         description = data.get("description", "Recurring Allowance")
         
+        try:
+            amount = float(data.get("amount", 0))
+        except (ValueError, TypeError):
+            amount = 0.0
+            
+        amount_type = data.get("amountType", "fixed")
+        
+        if amount_type == "age-based":
+            birth_date_str = data.get("birthDate")
+            if birth_date_str:
+                try:
+                    # Parse YYYY-MM-DD
+                    birth_date = datetime.datetime.strptime(birth_date_str, "%Y-%m-%d").date()
+                    # Calculate age in years
+                    age = now.date().year - birth_date.year - ((now.date().month, now.date().day) < (birth_date.month, birth_date.day))
+                    amount = float(age)  # $1 per year
+                    description = f"{description} (Age {age})"
+                except Exception as e:
+                    logger.error(f"Error calculating age for {recurring_id}: {e}")
+                    # Fallback to 0 if we can't calculate
+                    amount = 0
+            else:
+                amount = 0
+
         # Check idempotency: Have we already processed this today?
         last_processed = data.get("lastProcessedDate")
         
@@ -49,10 +76,10 @@ def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
                 last_processed_mst = last_processed.astimezone(mst_tz)
                 
                 if last_processed_mst >= today_start:
-                    print(f"Skipping {recurring_id} for child {child_id}, already processed today.")
+                    logger.info(f"Skipping {recurring_id} for child {child_id}, already processed today.")
                     continue
 
-        print(f"Processing recurring transaction {recurring_id} for child {child_id} for amount {amount}")
+        logger.info(f"Processing recurring transaction {recurring_id} for child {child_id} for amount {amount}")
 
         batch = db.batch()
         
@@ -69,9 +96,9 @@ def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
         
         # 2. Increment child's balance
         child_ref = db.collection("children").document(child_id)
-        batch.update(child_ref, {
+        batch.set(child_ref, {
             "balance": firestore.Increment(amount)
-        })
+        }, merge=True)
         
         # 3. Update lastProcessedDate on recurring transaction
         batch.update(doc.reference, {
@@ -79,5 +106,5 @@ def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
         })
         
         batch.commit()
-        print(f"Successfully processed {recurring_id}")
+        logger.info(f"Successfully processed {recurring_id}")
 

@@ -21,6 +21,8 @@ export default function RecurringTransactions() {
 
   const [childId, setChildId] = useState('');
   const [amount, setAmount] = useState('');
+  const [amountType, setAmountType] = useState<'fixed' | 'age-based'>('fixed');
+  const [birthDate, setBirthDate] = useState('');
   const [description, setDescription] = useState('Weekly Allowance');
   const [dayOfWeek, setDayOfWeek] = useState('6'); // Default to Saturday
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,18 +42,23 @@ export default function RecurringTransactions() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!childId || !amount || isNaN(Number(amount))) return;
+    if (!childId) return;
+    if (amountType === 'fixed' && (!amount || isNaN(Number(amount)))) return;
+    if (amountType === 'age-based' && !birthDate) return;
 
     setIsSubmitting(true);
     try {
       await addRecurringTransaction(
         childId,
-        Number(amount),
+        amountType === 'fixed' ? Number(amount) : 0,
         description,
         Number(dayOfWeek),
-        user?.email || undefined
+        user?.email || undefined,
+        amountType,
+        amountType === 'age-based' ? birthDate : undefined
       );
       setAmount('');
+      setBirthDate('');
       // Keep other fields as they are for convenience
     } catch (error) {
       console.error("Error adding recurring transaction", error);
@@ -96,18 +103,17 @@ export default function RecurringTransactions() {
             </select>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex gap-4 mb-4">
             <div className="flex-1">
-              <label className="block text-gray-700 text-sm font-bold mb-2">Amount ($)</label>
-              <input 
-                type="number" 
-                step="0.01" 
-                min="0.01"
-                value={amount} 
-                onChange={(e) => setAmount(e.target.value)} 
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                required
-              />
+              <label className="block text-gray-700 text-sm font-bold mb-2">Type</label>
+              <select 
+                value={amountType}
+                onChange={(e) => setAmountType(e.target.value as 'fixed' | 'age-based')}
+                className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
+              >
+                <option value="fixed">Fixed Amount</option>
+                <option value="age-based">Calculated by Age ($1/yr)</option>
+              </select>
             </div>
             <div className="flex-1">
               <label className="block text-gray-700 text-sm font-bold mb-2">Day of Week</label>
@@ -122,6 +128,34 @@ export default function RecurringTransactions() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="flex gap-4">
+            {amountType === 'fixed' ? (
+              <div className="flex-1">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Amount ($)</label>
+                <input 
+                  type="number" 
+                  step="0.01" 
+                  min="0.01"
+                  value={amount} 
+                  onChange={(e) => setAmount(e.target.value)} 
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  required
+                />
+              </div>
+            ) : (
+              <div className="flex-1">
+                <label className="block text-gray-700 text-sm font-bold mb-2">Child's Birth Date</label>
+                <input 
+                  type="date" 
+                  value={birthDate} 
+                  onChange={(e) => setBirthDate(e.target.value)} 
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
+                  required
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -157,12 +191,13 @@ export default function RecurringTransactions() {
                   <p className="font-semibold text-gray-800 capitalize">{getChildName(tx.childId)}: {tx.description}</p>
                   <p className="text-sm text-gray-500">
                     Every {DAYS_OF_WEEK[tx.dayOfWeek]}
+                    {tx.amountType === 'age-based' && ' • $1/yr age'}
                     {tx.createdBy && ` • by ${tx.createdBy === 'drbobstone@gmail.com' ? 'bob' : tx.createdBy === 'erinmariestone@gmail.com' ? 'erin' : tx.createdBy.split('@')[0]}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="font-bold text-green-600">
-                    ${tx.amount.toFixed(2)}
+                    {tx.amountType === 'age-based' ? 'Age' : `$${tx.amount.toFixed(2)}`}
                   </div>
                   <button 
                     onClick={() => handleDelete(tx.id)}
