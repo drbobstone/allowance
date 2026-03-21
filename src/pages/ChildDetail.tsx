@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChild, getTransactions, addTransaction, type Child, type Transaction } from '../lib/db';
+import { useAuth } from '../context/AuthContext';
 
 export default function ChildDetail() {
+  const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const [child, setChild] = useState<Child | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -67,7 +69,8 @@ export default function ChildDetail() {
         finalAmount, 
         description || (transactionType === 'credit' ? 'Added Funds' : 'Recorded Spend'), 
         'one-off',
-        customDateObj
+        customDateObj,
+        user?.email || undefined
       );
       setShowForm(false);
       setAmount('');
@@ -188,6 +191,7 @@ export default function ChildDetail() {
                   <p className="font-semibold text-gray-800">{tx.description}</p>
                   <p className="text-xs text-gray-500">
                     {tx.date?.toDate ? tx.date.toDate().toLocaleDateString() : 'Just now'} • {tx.type === 'recurring' ? 'Recurring' : 'One-off'}
+                    {tx.createdBy && ` • by ${tx.createdBy === 'drbobstone@gmail.com' ? 'bob' : tx.createdBy === 'erinmariestone@gmail.com' ? 'erin' : tx.createdBy.split('@')[0]}`}
                   </p>
                 </div>
                 <div className={`font-bold ${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>

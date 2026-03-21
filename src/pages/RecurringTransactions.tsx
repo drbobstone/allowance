@@ -7,12 +7,14 @@ import {
   type Child,
   type RecurringTransaction 
 } from '../lib/db';
+import { useAuth } from '../context/AuthContext';
 
 const DAYS_OF_WEEK = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 ];
 
 export default function RecurringTransactions() {
+  const { user } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
   const [transactions, setTransactions] = useState<RecurringTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,8 @@ export default function RecurringTransactions() {
         childId,
         Number(amount),
         description,
-        Number(dayOfWeek)
+        Number(dayOfWeek),
+        user?.email || undefined
       );
       setAmount('');
       // Keep other fields as they are for convenience
@@ -152,7 +155,10 @@ export default function RecurringTransactions() {
               <div key={tx.id} className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex justify-between items-center">
                 <div>
                   <p className="font-semibold text-gray-800 capitalize">{getChildName(tx.childId)}: {tx.description}</p>
-                  <p className="text-sm text-gray-500">Every {DAYS_OF_WEEK[tx.dayOfWeek]}</p>
+                  <p className="text-sm text-gray-500">
+                    Every {DAYS_OF_WEEK[tx.dayOfWeek]}
+                    {tx.createdBy && ` • by ${tx.createdBy === 'drbobstone@gmail.com' ? 'bob' : tx.createdBy === 'erinmariestone@gmail.com' ? 'erin' : tx.createdBy.split('@')[0]}`}
+                  </p>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="font-bold text-green-600">

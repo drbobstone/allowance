@@ -25,6 +25,7 @@ export interface Transaction {
   description: string;
   date: Timestamp;
   type: 'one-off' | 'recurring';
+  createdBy?: string;
 }
 
 export interface RecurringTransaction {
@@ -33,6 +34,7 @@ export interface RecurringTransaction {
   amount: number;
   description: string;
   dayOfWeek: number; // 0-6 for Sun-Sat
+  createdBy?: string;
 }
 
 // ---------------------------
@@ -96,7 +98,7 @@ export const getTransactions = (childId: string, callback: (transactions: Transa
   });
 };
 
-export const addTransaction = async (childId: string, amount: number, description: string, type: 'one-off' | 'recurring', customDate?: Date) => {
+export const addTransaction = async (childId: string, amount: number, description: string, type: 'one-off' | 'recurring', customDate?: Date, createdBy?: string) => {
   const childRef = doc(db, 'children', childId);
   const transactionsRef = collection(db, `children/${childId}/transactions`);
 
@@ -112,13 +114,19 @@ export const addTransaction = async (childId: string, amount: number, descriptio
 
       // Add the new transaction document
       const newTransactionRef = doc(transactionsRef);
-      transaction.set(newTransactionRef, {
+      const transactionData: any = {
         amount,
         description,
         date: customDate ? Timestamp.fromDate(customDate) : Timestamp.now(),
         createdAt: Timestamp.now(),
         type
-      });
+      };
+      
+      if (createdBy) {
+        transactionData.createdBy = createdBy;
+      }
+      
+      transaction.set(newTransactionRef, transactionData);
 
       // Update the child's balance
       transaction.update(childRef, { balance: newBalance });
@@ -143,14 +151,18 @@ export const getRecurringTransactions = (callback: (transactions: RecurringTrans
   });
 };
 
-export const addRecurringTransaction = async (childId: string, amount: number, description: string, dayOfWeek: number) => {
+export const addRecurringTransaction = async (childId: string, amount: number, description: string, dayOfWeek: number, createdBy?: string) => {
   const recurringRef = collection(db, 'recurring_transactions');
-  await addDoc(recurringRef, {
+  const data: any = {
     childId,
     amount,
     description,
     dayOfWeek
-  });
+  };
+  if (createdBy) {
+    data.createdBy = createdBy;
+  }
+  await addDoc(recurringRef, data);
 };
 
 export const deleteRecurringTransaction = async (id: string) => {
