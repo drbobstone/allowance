@@ -18,10 +18,9 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey === 'placeholder') {
 const app = initializeApp(firebaseConfig);
 
 import { getAuth } from 'firebase/auth';
-import { getFirestore, initializeFirestore } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 
 const auth = getAuth(app);
-// Since the database isn't named (default), we must specify it
-const db = initializeFirestore(app, {}, 'allowancedb');
+const db = initializeFirestore(app, {});
 
 export { app, auth, db };
