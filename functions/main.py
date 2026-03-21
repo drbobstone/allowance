@@ -7,7 +7,9 @@ initialize_app()
 
 @scheduler_fn.on_schedule(schedule="0 5 * * *", timezone="America/Denver")
 def process_recurring_transactions(event: scheduler_fn.ScheduledEvent) -> None:
-    db = firestore.client(database_id="allowancedb")
+    # Initialize explicit allowancedb database reference
+    db = firestore.client()
+    db._database = "allowancedb"
     
     # Get current day of week in MST
     mst_tz = pytz.timezone('America/Denver')

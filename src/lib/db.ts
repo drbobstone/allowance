@@ -100,6 +100,64 @@ export const getTransactions = (childId: string, callback: (transactions: Transa
   });
 };
 
+export const deleteTransaction = async (childId: string, transactionId: string) => {
+  const childRef = doc(db, 'children', childId);
+  const transactionRef = doc(db, `children/${childId}/transactions`, transactionId);
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const childDoc = await transaction.get(childRef);
+      const transactionDoc = await transaction.get(transactionRef);
+      
+      if (!childDoc.exists() || !transactionDoc.exists()) {
+        throw new Error("Child or Transaction does not exist!");
+      }
+
+      const txData = transactionDoc.data() as Transaction;
+      const currentBalance = childDoc.data().balance || 0;
+      const newBalance = currentBalance - txData.amount;
+
+      transaction.delete(transactionRef);
+      transaction.update(childRef, { balance: newBalance });
+    });
+  } catch (e) {
+    console.error("Delete transaction failed: ", e);
+    throw e;
+  }
+};
+
+export const editTransaction = async (childId: string, transactionId: string, newAmount: number, newDescription: string, newDate: Date) => {
+  const childRef = doc(db, 'children', childId);
+  const transactionRef = doc(db, `children/${childId}/transactions`, transactionId);
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const childDoc = await transaction.get(childRef);
+      const transactionDoc = await transaction.get(transactionRef);
+      
+      if (!childDoc.exists() || !transactionDoc.exists()) {
+        throw new Error("Child or Transaction does not exist!");
+      }
+
+      const txData = transactionDoc.data() as Transaction;
+      const amountDiff = newAmount - txData.amount;
+      
+      const currentBalance = childDoc.data().balance || 0;
+      const newBalance = currentBalance + amountDiff;
+
+      transaction.update(transactionRef, {
+        amount: newAmount,
+        description: newDescription,
+        date: Timestamp.fromDate(newDate)
+      });
+      transaction.update(childRef, { balance: newBalance });
+    });
+  } catch (e) {
+    console.error("Edit transaction failed: ", e);
+    throw e;
+  }
+};
+
 export const addTransaction = async (childId: string, amount: number, description: string, type: 'one-off' | 'recurring', customDate?: Date, createdBy?: string) => {
   const childRef = doc(db, 'children', childId);
   const transactionsRef = collection(db, `children/${childId}/transactions`);

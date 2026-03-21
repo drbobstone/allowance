@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getChild, getTransactions, addTransaction, type Child, type Transaction } from '../lib/db';
+import { getChild, getTransactions, addTransaction, deleteTransaction, editTransaction, type Child, type Transaction } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 
 export default function ChildDetail() {
@@ -16,6 +16,8 @@ export default function ChildDetail() {
   const [description, setDescription] = useState('');
   const [transactionDate, setTransactionDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -64,23 +66,61 @@ export default function ChildDetail() {
         customDateObj = new Date(year, month - 1, day);
       }
 
-      await addTransaction(
-        id, 
-        finalAmount, 
-        description || (transactionType === 'credit' ? 'Added Funds' : 'Recorded Spend'), 
-        'one-off',
-        customDateObj,
-        user?.email || undefined
-      );
+      if (editingTransaction) {
+        await editTransaction(
+          id,
+          editingTransaction.id,
+          finalAmount,
+          description || (transactionType === 'credit' ? 'Added Funds' : 'Recorded Spend'),
+          customDateObj
+        );
+      } else {
+        await addTransaction(
+          id, 
+          finalAmount, 
+          description || (transactionType === 'credit' ? 'Added Funds' : 'Recorded Spend'), 
+          'one-off',
+          customDateObj,
+          user?.email || undefined
+        );
+      }
       setShowForm(false);
       setAmount('');
       setDescription('');
       setTransactionDate('');
+      setEditingTransaction(null);
     } catch (error) {
-      console.error("Error adding transaction", error);
-      alert("Failed to add transaction");
+      console.error("Error saving transaction", error);
+      alert("Failed to save transaction");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleEdit = (tx: Transaction) => {
+    setEditingTransaction(tx);
+    setTransactionType(tx.amount >= 0 ? 'credit' : 'debit');
+    setAmount(Math.abs(tx.amount).toString());
+    setDescription(tx.description);
+    if (tx.date?.toDate) {
+      const date = tx.date.toDate();
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      setTransactionDate(`${year}-${month}-${day}`);
+    }
+    setShowForm(true);
+  };
+
+  const handleDelete = async (tx: Transaction) => {
+    if (!id) return;
+    if (window.confirm('Are you sure you want to delete this transaction? This will update the balance.')) {
+      try {
+        await deleteTransaction(id, tx.id);
+      } catch (error) {
+        console.error("Error deleting transaction", error);
+        alert("Failed to delete transaction");
+      }
     }
   };
 
@@ -105,13 +145,13 @@ export default function ChildDetail() {
 
       <div className="flex gap-4 mb-8">
         <button 
-          onClick={() => { setTransactionType('credit'); setShowForm(true); }}
+          onClick={() => { setEditingTransaction(null); setTransactionType('credit'); setShowForm(true); setAmount(''); setDescription(''); setTransactionDate(''); }}
           className="flex-1 bg-green-600 text-white py-3 rounded-lg shadow font-semibold hover:bg-green-700"
         >
           Add Funds
         </button>
         <button 
-          onClick={() => { setTransactionType('debit'); setShowForm(true); }}
+          onClick={() => { setEditingTransaction(null); setTransactionType('debit'); setShowForm(true); setAmount(''); setDescription(''); setTransactionDate(''); }}
           className="flex-1 bg-red-600 text-white py-3 rounded-lg shadow font-semibold hover:bg-red-700"
         >
           Record Spend
@@ -122,7 +162,7 @@ export default function ChildDetail() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-sm">
             <h2 className="text-xl font-bold mb-4">
-              {transactionType === 'credit' ? 'Add Funds' : 'Record Spend'}
+              {editingTransaction ? 'Edit Transaction' : (transactionType === 'credit' ? 'Add Funds' : 'Record Spend')}
             </h2>
             <form onSubmit={handleSubmit}>
               <div className="mb-4">
@@ -191,11 +231,17 @@ export default function ChildDetail() {
                   <p className="font-semibold text-gray-800">{tx.description}</p>
                   <p className="text-xs text-gray-500">
                     {tx.date?.toDate ? tx.date.toDate().toLocaleDateString() : 'Just now'} • {tx.type === 'recurring' ? 'Recurring' : 'One-off'}
-                    {tx.createdBy && ` • by ${tx.createdBy === 'drbobstone@gmail.com' ? 'bob' : tx.createdBy === 'erinmariestone@gmail.com' ? 'erin' : tx.createdBy.split('@')[0]}`}
+                    {tx.type === 'recurring' ? ' • System' : tx.createdBy && ` • by ${tx.createdBy === 'drbobstone@gmail.com' ? 'bob' : tx.createdBy === 'erinmariestone@gmail.com' ? 'erin' : tx.createdBy.split('@')[0]}`}
                   </p>
                 </div>
-                <div className={`font-bold ${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {tx.amount > 0 ? '+' : ''}{tx.amount.toFixed(2)}
+                <div className="flex flex-col items-end">
+                  <div className={`font-bold ${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {tx.amount > 0 ? '+' : ''}{tx.amount.toFixed(2)}
+                  </div>
+                  <div className="flex gap-2 mt-1">
+                    <button onClick={() => handleEdit(tx)} className="text-xs text-blue-600 hover:text-blue-800">Edit</button>
+                    <button onClick={() => handleDelete(tx)} className="text-xs text-red-600 hover:text-red-800">Delete</button>
+                  </div>
                 </div>
               </div>
             ))}
