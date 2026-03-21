@@ -19,7 +19,7 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 const envEmails = import.meta.env.VITE_ALLOWED_EMAILS;
-const ALLOWED_EMAILS = envEmails ? envEmails.split(',').map((e: string) => e.trim()) : ['placeholder1@gmail.com', 'placeholder2@gmail.com'];
+const ALLOWED_EMAILS = envEmails ? envEmails.split(',').map((e: string) => e.trim()) : ['drbobstone@gmail.com', 'erinmariestone@gmail.com'];
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);

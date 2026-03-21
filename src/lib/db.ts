@@ -80,7 +80,12 @@ export const getChild = (childId: string, callback: (child: Child | null) => voi
 // ---------------------------
 export const getTransactions = (childId: string, callback: (transactions: Transaction[]) => void) => {
   const transactionsRef = collection(db, `children/${childId}/transactions`);
-  const q = query(transactionsRef, orderBy('date', 'desc'));
+  // Assuming 'date' represents the actual date of the transaction and there is another field like 'createdAt'
+  // But since the current model only uses 'date', and it represents the timestamp, 
+  // ordering by 'date' desc implicitly handles both. If you meant to sort by a separate 'date' string and then 'createdAt' timestamp,
+  // we need to adjust based on the data model. Since the data model only uses 'date' Timestamp, ordering by date desc is the only possible sort right now.
+  // I will add a created_at field when creating transactions and order by it as a secondary sort.
+  const q = query(transactionsRef, orderBy('date', 'desc'), orderBy('createdAt', 'desc'));
   
   return onSnapshot(q, (snapshot) => {
     const transactions = snapshot.docs.map(doc => ({
@@ -111,6 +116,7 @@ export const addTransaction = async (childId: string, amount: number, descriptio
         amount,
         description,
         date: customDate ? Timestamp.fromDate(customDate) : Timestamp.now(),
+        createdAt: Timestamp.now(),
         type
       });
 

@@ -126,31 +126,35 @@ I need to manage recurring transactions (allowances) for each child (e.g., $8 ev
 ```md
 <task>
 I need a daily job to process the recurring transactions and apply them as real transactions.
-1. Initialize Firebase Functions in the project by running `firebase init functions` (choose TypeScript).
-2. In the `functions/src/index.ts` file, create a Pub/Sub scheduled function that runs every day at 1:00 AM (`every day 01:00`).
-3. The function logic should:
-   a) Determine what day of the week today is (0-6).
+1. Initialize Firebase Functions in the project by running `firebase init functions` (choose Python). This will create a `functions` directory with a `main.py` and `requirements.txt`.
+2. In the `functions/main.py` file, create a 2nd Gen Cloud Function scheduled to run every day at 5:00 AM MST (`schedule="every day 05:00", timezone="America/Denver"`).
+3. The function must be idempotent. The logic should:
+   a) Determine what day of the week today is (0-6) in MST.
    b) Query the `recurring_transactions` collection for any documents where `dayOfWeek` equals today.
-   c) For each matching recurring transaction, use a Firestore Batch to:
-      - Add a new document to the child's `transactions` subcollection with the amount, description, current timestamp, and type: "recurring".
+   c) For each matching recurring transaction, check if a transaction for this specific recurring transaction has already been created today (e.g., by checking for an existing transaction with the same `recurringTransactionId` and today's date, or by storing the last processed date on the recurring transaction document).
+   d) If a transaction for today already exists, skip it and exit with success for that record. If not, use a Firestore Batch to:
+      - Add a new document to the child's `transactions` subcollection with the amount, description, current timestamp, type: "recurring", and the `recurringTransactionId` for idempotency tracking.
       - Increment the child's `balance` by the amount.
-   d) Commit the batch.
-4. Please write the complete TypeScript code for this function, handling timezones appropriately if needed.
+      - Update the `lastProcessedDate` on the recurring transaction document.
+   e) Commit the batch.
+4. Please write the complete Python code for this function, handling timezones (MST/America/Denver) appropriately and ensuring the idempotency logic is robust so running it multiple times a day only ever creates one transaction per recurring allowance. Make sure to use the `firebase_admin` and `firebase_functions` Python SDKs.
 </task>
 ```
 
 ---
 
-## Prompt 8: GitHub Pages Deployment
+## Prompt 8: Deployment to Firebase Hosting
 
-**Objective**: Automating the deployment of the Vite React app to GitHub Pages via Actions.
+**Objective**: Building and deploying the app and functions to Firebase to get the final live URL.
 
 ```md
 <task>
-Finally, I want to host the frontend of this app on GitHub Pages.
-1. Update `vite.config.ts` to set the `base` path correctly for GitHub pages if needed (usually `base: '/repository-name/'`).
-2. Create a GitHub Actions workflow file in `.github/workflows/deploy.yml`.
-3. The workflow should trigger on pushes to the `main` branch. It needs to check out the code, install dependencies (`npm ci`), run the build (`npm run build`), and then deploy the `dist` folder to GitHub Pages using the `peaceiris/actions-gh-pages` action (or similar standard Vite deployment approach).
-4. Provide instructions on how I should commit this and push it to my GitHub repository to trigger the deployment.
+I'm ready to deploy the Allowance app to Firebase Hosting and deploy my Firebase Functions so I can share the live URL with my wife.
+1. Run `firebase init hosting` to configure Firebase Hosting for the Vite app (set the public directory to `dist`, configure as a single-page app, do not overwrite `index.html`, and do not set up GitHub Actions yet).
+2. Build the Vite app for production by running `npm run build` or `npm run build` using the appropriate package manager.
+3. Deploy both the frontend hosting and the backend functions to Firebase by running `firebase deploy`.
+4. Once deployment is successful, extract the final Hosting URL from the output and provide it to me so I can share it. Ensure all security rules are applied if not already done.
 </task>
 ```
+
+---
